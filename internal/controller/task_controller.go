@@ -130,7 +130,7 @@ func (r *TaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 			return ctrl.Result{}, err
 		}
 		if wrote {
-			return ctrl.Result{Requeue: true}, nil
+			return ctrl.Result{RequeueAfter: time.Second}, nil
 		}
 		if remaining > 0 {
 			if err := r.reapCancelledJobs(ctx, &task); err != nil {
@@ -385,8 +385,7 @@ func (r *TaskReconciler) startedDefinitions(
 	}
 
 	if err := r.ensureSnapshot(ctx, task, live); err != nil {
-		var broken brokenFlow
-		if errors.As(err, &broken) {
+		if broken, ok := errors.AsType[brokenFlow](err); ok {
 			return nil, nil, true, r.failStartedAs(ctx, task, &live.Spec, taskstate.ReasonFlowBroken, broken.reason)
 		}
 		return nil, nil, false, err
@@ -487,8 +486,7 @@ func (r *TaskReconciler) driveRun(
 ) (ctrl.Result, error) {
 	kind, err := r.runnerOf(ctx, task, flow, handlers, run)
 	if err != nil {
-		var broken brokenFlow
-		if errors.As(err, &broken) {
+		if broken, ok := errors.AsType[brokenFlow](err); ok {
 			return ctrl.Result{}, r.brokeDuringRun(ctx, task, flow, run, broken.reason)
 		}
 		return ctrl.Result{}, err
@@ -579,8 +577,7 @@ func (r *TaskReconciler) driveJobRun(
 
 	job, err := r.ensureJob(ctx, task, flow, handlers, run)
 	if err != nil {
-		var broken brokenFlow
-		if errors.As(err, &broken) {
+		if broken, ok := errors.AsType[brokenFlow](err); ok {
 			return ctrl.Result{}, r.brokeDuringRun(ctx, task, flow, run, broken.reason)
 		}
 		return ctrl.Result{}, err
@@ -738,8 +735,7 @@ func (r *TaskReconciler) driveStateRun(
 		err = r.dateRun(ctx, task, handlers, run, handlerName, box)
 	}
 	if err != nil {
-		var broken brokenFlow
-		if errors.As(err, &broken) {
+		if broken, ok := errors.AsType[brokenFlow](err); ok {
 			return ctrl.Result{}, r.brokeDuringRun(ctx, task, flow, run, broken.reason)
 		}
 		// The run may already be carrying a box name written before the
@@ -1335,8 +1331,7 @@ func (r *TaskReconciler) retryInfra(
 	}
 	handler, err := r.handlerFor(ctx, task, handlers, handlerName, run.Phase)
 	if err != nil {
-		var broken brokenFlow
-		if errors.As(err, &broken) {
+		if broken, ok := errors.AsType[brokenFlow](err); ok {
 			return r.brokeDuringRun(ctx, task, flow, run, broken.reason)
 		}
 		return err
@@ -1408,8 +1403,7 @@ func (r *TaskReconciler) begin(ctx context.Context, task *flowv1alpha1.Task, flo
 		return r.fail(ctx, task, &flow.Spec, fmt.Sprintf("flow %q starts at %q, which nothing binds", flow.Name, flow.Spec.Start))
 	}
 	if err := r.ensureSnapshot(ctx, task, flow); err != nil {
-		var broken brokenFlow
-		if errors.As(err, &broken) {
+		if broken, ok := errors.AsType[brokenFlow](err); ok {
 			return r.fail(ctx, task, &flow.Spec, broken.reason)
 		}
 		return err

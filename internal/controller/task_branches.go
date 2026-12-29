@@ -72,8 +72,7 @@ func (r *TaskReconciler) driveBranches(
 	for _, run := range slices.Clone(task.Status.CurrentRuns) {
 		branch, after, err := r.observeBranch(ctx, task, flow, handlers, &run, runs)
 		if err != nil {
-			var broken brokenFlow
-			if errors.As(err, &broken) {
+			if broken, ok := errors.AsType[brokenFlow](err); ok {
 				return ctrl.Result{}, r.failBranches(ctx, task, &flow.Spec, broken.reason)
 			}
 			return ctrl.Result{}, err

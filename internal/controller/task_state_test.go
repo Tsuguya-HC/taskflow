@@ -458,7 +458,7 @@ var _ = Describe("a run nothing starts", func() {
 	// that did not happen. A task with a copy keeps the declaration it began
 	// with; keepCopy false drops the copy once the ending is reached, so the
 	// stopped task reads the live one (#181).
-	waitingOnCleanup := func(keepCopy bool) *flowv1alpha1.TaskFlow {
+	waitingOnCleanup := func(keepCopy bool) {
 		cleanup := fx.name + "-cleanup"
 		flow := fx.makeFlow(func(f *flowv1alpha1.TaskFlow) {
 			f.Spec.Finally = &flowv1alpha1.FinallySpec{Handler: cleanup, Done: dirDone}
@@ -484,7 +484,6 @@ var _ = Describe("a run nothing starts", func() {
 		Expect(k8sClient.Get(fx.ctx, types.NamespacedName{Name: fx.name, Namespace: resourceNamespace}, flow)).To(Succeed())
 		flow.Spec.Finally = nil
 		Expect(k8sClient.Update(fx.ctx, flow)).To(Succeed())
-		return flow
 	}
 
 	It("records a cleanup run, for a stopped task whose copy was deleted, whose declaration went away while it waited", func() {

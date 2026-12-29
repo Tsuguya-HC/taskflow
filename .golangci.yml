@@ -43,6 +43,7 @@ linters:
       disable:
         - omitzero
         - newexpr
+        - embedlit
   exclusions:
     generated: lax
     rules:
@@ -53,6 +54,12 @@ linters:
           - dupl
           - lll
         path: internal/*
+      # controller-gen 0.23 knows JSON as "any value" only under the old import path;
+      # under k8s.io/apiextensions-api the CRD narrows spec.input to an object.
+      - linters:
+          - govet
+          - staticcheck
+        text: "(alias apiextensionsv1.JSON should be inlined|apiextensions/v1.JSON is deprecated)"
     paths:
       - third_party$
       - builtin$
